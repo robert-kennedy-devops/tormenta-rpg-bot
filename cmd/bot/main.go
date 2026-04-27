@@ -138,9 +138,20 @@ func startWebhookServer(port string) {
 	mux.HandleFunc("/mp/webhook", handleAbacateWebhook)
 
 	addr := ":" + port
-	log.Printf("\U0001f310 HTTP server listening on %s (AbacatePay webhook: /pix/webhook)", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
-		log.Printf("\u26a0\ufe0f  HTTP server error: %v", err)
+	certFile := os.Getenv("TLS_CERT_FILE")
+	keyFile := os.Getenv("TLS_KEY_FILE")
+
+	if certFile != "" && keyFile != "" {
+		log.Printf("\U0001f510 HTTPS server listening on %s (AbacatePay webhook: /pix/webhook)", addr)
+		if err := http.ListenAndServeTLS(addr, certFile, keyFile, mux); err != nil {
+			log.Printf("\u26a0\ufe0f  HTTPS server error: %v", err)
+		}
+	} else {
+		log.Printf("\u26a0\ufe0f  TLS_CERT_FILE/TLS_KEY_FILE not set — running HTTP without TLS (use reverse proxy for production)")
+		log.Printf("\U0001f310 HTTP server listening on %s (AbacatePay webhook: /pix/webhook)", addr)
+		if err := http.ListenAndServe(addr, mux); err != nil {
+			log.Printf("\u26a0\ufe0f  HTTP server error: %v", err)
+		}
 	}
 }
 
